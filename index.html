@@ -974,15 +974,22 @@ footer .fn{font-size:44px}
 .dc-kids-t{font-weight:700;font-size:14px;letter-spacing:3px;text-transform:uppercase;color:var(--rose)}
 .dc-kids-d{font-size:18px;font-weight:600;color:var(--text)}
 
-/* Letra en español sincronizada con la canción (se lee de letra.txt) */
-#lyricBar{position:fixed;left:50%;bottom:104px;transform:translate(-50%,10px);z-index:60;width:min(86vw,380px);padding:12px 18px;border-radius:14px;text-align:center;
-  background:rgba(11,10,12,.72);border:1px solid rgba(201,158,163,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:18px;line-height:1.4;color:#f2e9dc;
-  opacity:0;pointer-events:none;transition:opacity .6s ease,transform .6s ease}
-#lyricBar.on{opacity:1;transform:translate(-50%,0)}
-#lyricBar small{display:block;font-style:normal;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#c99ea3;margin-bottom:4px}
-.rev-letter .cancion-link{pointer-events:auto;display:inline-block;margin-top:12px;padding:9px 16px;border-radius:30px;background:#641c2b;color:#f2e9dc;font-size:14px;font-weight:700;letter-spacing:.08em;text-decoration:none;font-style:normal}
-.rev-card.open .rev-letter{pointer-events:auto}
+/* Letra sincronizada, estilo reproductor: minimalista */
+#lyr{position:fixed;left:0;right:0;bottom:0;z-index:45;height:210px;padding:0 104px 0 22px;pointer-events:none;opacity:0;transition:opacity .8s ease;
+  background:linear-gradient(to top,rgba(11,10,12,.94) 0%,rgba(11,10,12,.78) 48%,transparent 100%)}
+#lyr.on{opacity:1}
+.lyr-win{position:absolute;left:22px;right:104px;bottom:10px;height:156px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
+.lyr-track{transition:transform .75s cubic-bezier(.22,.8,.24,1);will-change:transform}
+.lyr-l{max-width:420px;padding:5px 0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:20px;line-height:1.2;text-align:left;color:#f2e9dc;
+  opacity:.26;transform:scale(.9);transform-origin:left center;filter:blur(.6px);transition:opacity .6s,transform .6s,filter .6s}
+.lyr-l.act{opacity:1;transform:none;filter:none}
+.lyr-l.act span{background:linear-gradient(90deg,#f2e9dc 0%,#f2e9dc 50%,rgba(242,233,220,.34) 50%,rgba(242,233,220,.34) 100%);background-size:200% 100%;
+  background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  animation:lyrFill var(--d,3s) linear forwards}
+@keyframes lyrFill{to{background-position:0 0}}
+@media(min-width:700px){#lyr{padding:0}.lyr-win{left:50%;right:auto;width:430px;transform:translateX(-50%)}.lyr-l{text-align:center;transform-origin:center}}
+@media(prefers-reduced-motion:reduce){.lyr-track{transition:none}.lyr-l.act span{animation:none;-webkit-text-fill-color:#f2e9dc}}
 </style>
 </head>
 <body>
@@ -2602,27 +2609,35 @@ else if(musicEl){musicEl.addEventListener('canplay',tryAutoMusic,{once:true})}
 })();
 </script>
 
-<div id="lyricBar" aria-live="polite"><small>Nuestra canción</small><span id="lyricTxt"></span></div>
+<div id="lyr" aria-hidden="true"><div class="lyr-win"><div class="lyr-track" id="lyrTrack"></div></div></div>
 <script>
-/* LETRA SINCRONIZADA: lee letra.txt con líneas "m:ss | texto" y las muestra mientras suena la canción */
+/* LETRA SINCRONIZADA: lee letra.txt ("m:ss | texto") y la desplaza al ritmo de la canción */
 (function(){
-  var a=document.getElementById('music'),bar=document.getElementById('lyricBar'),txt=document.getElementById('lyricTxt');
-  if(!a||!bar)return;
-  var L=[],cur=-1;
+  var a=document.getElementById('music'),box=document.getElementById('lyr'),tr=document.getElementById('lyrTrack');
+  if(!a||!box)return;
+  var L=[],E=[],cur=-1;
   fetch('letra.txt?v='+Date.now()).then(function(r){return r.ok?r.text():'';}).then(function(t){
-    t.split(String.fromCharCode(10)).forEach(function(l){var m=l.match(/^\s*(\d+):(\d+(?:\.\d+)?)\s*\|\s*(.*)$/);if(m)L.push({t:+m[1]*60+ +m[2],x:m[3].trim()});});
+    t.split(String.fromCharCode(10)).forEach(function(l){var m=l.match(/^\s*(\d+):(\d+(?:\.\d+)?)\s*\|\s*(.*?)\s*$/);if(m&&m[3])L.push({t:+m[1]*60+ +m[2],x:m[3]});});
     L.sort(function(p,q){return p.t-q.t;});
+    L.forEach(function(o){var d=document.createElement('div'),sp=document.createElement('span');d.className='lyr-l';sp.textContent=o.x;d.appendChild(sp);tr.appendChild(d);E.push(d);});
   }).catch(function(){});
+  function dur(i){var nx=L[i+1]?L[i+1].t-L[i].t:5;return Math.max(1.4,Math.min(nx*.85,5.5));}
   function tick(){
-    if(!L.length||a.paused){bar.classList.remove('on');return;}
+    if(!L.length)return;
     var t=a.currentTime,i=-1;
-    for(var k=0;k<L.length;k++){if(L[k].t<=t)i=k;else break;}
-    if(i!==cur){cur=i;var x=i>=0?L[i].x:'';
-      if(!x){bar.classList.remove('on');return;}
-      txt.textContent=x;}
-    bar.classList.toggle('on',!!(cur>=0&&L[cur].x));
+    for(var k=0;k<L.length;k++){if(L[k].t<=t+.15)i=k;else break;}
+    var show=!a.paused&&i>=0&&t-L[i].t<12;
+    box.classList.toggle('on',show);
+    if(i<0){cur=-1;return;}
+    if(i!==cur){
+      if(E[cur])E[cur].classList.remove('act');
+      cur=i;var el=E[i];el.style.setProperty('--d',dur(i)+'s');el.classList.add('act');
+      tr.style.transform='translateY('+(76-(el.offsetTop+el.offsetHeight/2))+'px)';
+    }
+    var sp=E[cur].firstChild;sp.style.animationPlayState=a.paused?'paused':'running';
   }
-  a.addEventListener('timeupdate',tick);a.addEventListener('pause',tick);a.addEventListener('play',tick);
+  ['timeupdate','pause','play','seeked'].forEach(function(ev){a.addEventListener(ev,tick);});
+  setInterval(function(){if(!a.paused)tick();},120);
 })();
 </script>
 </body>
