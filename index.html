@@ -973,6 +973,14 @@ footer .fn{font-size:44px}
 .dc-kids-dot{width:40px;height:40px;border-radius:50%;flex:none;background:#641c2b;border:1.5px solid var(--rose);box-shadow:0 0 0 4px rgba(142,42,63,.25)}
 .dc-kids-t{font-weight:700;font-size:14px;letter-spacing:3px;text-transform:uppercase;color:var(--rose)}
 .dc-kids-d{font-size:18px;font-weight:600;color:var(--text)}
+
+/* Letra en español sincronizada con la canción (se lee de letra.txt) */
+#lyricBar{position:fixed;left:50%;bottom:104px;transform:translate(-50%,10px);z-index:60;width:min(86vw,380px);padding:12px 18px;border-radius:14px;text-align:center;
+  background:rgba(11,10,12,.72);border:1px solid rgba(201,158,163,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:18px;line-height:1.4;color:#f2e9dc;
+  opacity:0;pointer-events:none;transition:opacity .6s ease,transform .6s ease}
+#lyricBar.on{opacity:1;transform:translate(-50%,0)}
+#lyricBar small{display:block;font-style:normal;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#c99ea3;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -2572,6 +2580,30 @@ else if(musicEl){musicEl.addEventListener('canplay',tryAutoMusic,{once:true})}
   ['pointerdown','touchend','click','keydown'].forEach(function(ev){
     document.addEventListener(ev,onGesture,{capture:true,passive:true});
   });
+})();
+</script>
+
+<div id="lyricBar" aria-live="polite"><small>Nuestra canción</small><span id="lyricTxt"></span></div>
+<script>
+/* LETRA SINCRONIZADA: lee letra.txt con líneas "m:ss | texto" y las muestra mientras suena la canción */
+(function(){
+  var a=document.getElementById('music'),bar=document.getElementById('lyricBar'),txt=document.getElementById('lyricTxt');
+  if(!a||!bar)return;
+  var L=[],cur=-1;
+  fetch('letra.txt?v='+Date.now()).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    t.split(String.fromCharCode(10)).forEach(function(l){var m=l.match(/^\s*(\d+):(\d+(?:\.\d+)?)\s*\|\s*(.*)$/);if(m)L.push({t:+m[1]*60+ +m[2],x:m[3].trim()});});
+    L.sort(function(p,q){return p.t-q.t;});
+  }).catch(function(){});
+  function tick(){
+    if(!L.length||a.paused){bar.classList.remove('on');return;}
+    var t=a.currentTime,i=-1;
+    for(var k=0;k<L.length;k++){if(L[k].t<=t)i=k;else break;}
+    if(i!==cur){cur=i;var x=i>=0?L[i].x:'';
+      if(!x){bar.classList.remove('on');return;}
+      txt.textContent=x;}
+    bar.classList.toggle('on',!!(cur>=0&&L[cur].x));
+  }
+  a.addEventListener('timeupdate',tick);a.addEventListener('pause',tick);a.addEventListener('play',tick);
 })();
 </script>
 </body>

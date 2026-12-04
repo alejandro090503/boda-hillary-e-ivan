@@ -1,0 +1,7 @@
+# Letra en español de "In a beautiful way" (Queen of Tears)
+# Una línea por frase:  minuto:segundo | texto
+# Ejemplo (borra el # para activarla):
+# 0:18 | aquí va la primera frase en español
+# 0:24 | aquí la segunda
+# Una línea con hora y texto vacío oculta la barra (pausa instrumental):
+# 1:05 |
