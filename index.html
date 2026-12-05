@@ -2661,6 +2661,10 @@ else if(musicEl){musicEl.addEventListener('canplay',tryAutoMusic,{once:true})}
 (function(){
   var B='https://bsjoelxktbvlavfoozhk.supabase.co/storage/v1',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzam9lbHhrdGJ2bGF2Zm9vemhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NDYwNTIsImV4cCI6MjA5MzIyMjA1Mn0.jZlKZuH-KXlBLl5njadkKPmOemrj9cdm92nVZxBjFHI',DIR='solteros/boda-hillary-e-ivan/';
   var f=document.getElementById('solForm');if(!f)return;
+  /* A qué invitación pertenece (para que el panel lo muestre en su tarjeta) */
+  var inv='';try{var qp=new URLSearchParams(location.search),hp=new URLSearchParams(location.hash.replace(/^#/,'')),tk=qp.get('i')||hp.get('i');
+    if(tk){var b64=tk.replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';var bin=atob(b64),by=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)by[j]=bin.charCodeAt(j);inv=(new TextDecoder().decode(by).split('|')[0]||'').trim();}
+    if(!inv)inv=(qp.get('para')||hp.get('para')||'').trim();}catch(e){}
   var nom=document.getElementById('solNombre'),ed=document.getElementById('solEdad'),fo=document.getElementById('solFoto'),prev=document.getElementById('solPrev'),txt=document.getElementById('solFotoTxt'),msg=document.getElementById('solMsg'),btn=document.getElementById('solSend'),bt=document.getElementById('solBtnTxt'),blob=null;
   function H(t){return {'Authorization':'Bearer '+K,'apikey':K,'Content-Type':t,'x-upsert':'true'};}
   fo.addEventListener('change',function(){
@@ -2680,7 +2684,7 @@ else if(musicEl){musicEl.addEventListener('canplay',tryAutoMusic,{once:true})}
     btn.disabled=true;bt.textContent='Enviando…';msg.textContent='';
     var id=Date.now()+'-'+Math.random().toString(36).slice(2,7);
     fetch(B+'/object/fotos-clientes/'+DIR+id+'.jpg',{method:'POST',headers:H('image/jpeg'),body:blob}).then(function(r){if(!r.ok)throw 1;
-      var d={nombre:n,edad:a,foto:B+'/object/public/fotos-clientes/'+DIR+id+'.jpg',fecha:new Date().toISOString()};
+      var d={nombre:n,edad:a,foto:B+'/object/public/fotos-clientes/'+DIR+id+'.jpg',fecha:new Date().toISOString(),invitacion:inv||null};
       return fetch(B+'/object/fotos-clientes/'+DIR+id+'.json',{method:'POST',headers:H('application/json'),body:JSON.stringify(d)});
     }).then(function(r){if(!r.ok)throw 1;f.reset();blob=null;prev.hidden=true;txt.hidden=false;msg.textContent='¡Listo! Ya quedaste registrado(a).';bt.textContent='Enviar otra persona';btn.disabled=false;})
     .catch(function(){msg.textContent='No se pudo enviar. Revisa tu internet e inténtalo de nuevo.';bt.textContent='Enviar mis datos';btn.disabled=false;});
